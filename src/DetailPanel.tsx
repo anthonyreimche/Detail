@@ -13,11 +13,13 @@
 
 import { React, api } from "./rt";
 import type { DetailPreview, DevelopParams, MaskDetail, MaskPanelContribution } from "./safelight";
-import { cls } from "./styles";
 
 interface SliderDef {
   key: keyof DevelopParams;
   label: string;
+  /** Core's catalog name within the group, where it is longer than the
+   *  label the row has room for. */
+  name?: string;
   min: number;
   max: number;
   step: number;
@@ -49,67 +51,84 @@ const SHARPENING: SliderDef[] = [
 
 const LUMINANCE_NR: SliderDef[] = [
   { key: "luminanceNR", label: "Luminance", min: 0, max: 100, step: 1, preview: 3 },
-  { key: "luminanceNRDetail", label: "Detail", min: 0, max: 100, step: 1, preview: 3 },
-  { key: "luminanceNRContrast", label: "Contrast", min: 0, max: 100, step: 1, preview: 3 },
-  { key: "luminanceNRShadows", label: "Shadows", min: 0, max: 100, step: 1, preview: 3 },
-  { key: "luminanceNRHighlights", label: "Highlights", min: 0, max: 100, step: 1, preview: 3 },
+  { key: "luminanceNRDetail", label: "Detail", name: "Luminance Detail", min: 0, max: 100, step: 1, preview: 3 },
+  { key: "luminanceNRContrast", label: "Contrast", name: "Luminance Contrast", min: 0, max: 100, step: 1, preview: 3 },
+  { key: "luminanceNRShadows", label: "Shadows", name: "Luminance Shadows", min: 0, max: 100, step: 1, preview: 3 },
+  { key: "luminanceNRHighlights", label: "Highlights", name: "Luminance Highlights", min: 0, max: 100, step: 1, preview: 3 },
 ];
 
 const COLOR_NR: SliderDef[] = [
   { key: "colorNR", label: "Colour", min: 0, max: 100, step: 1, preview: 4 },
-  { key: "colorNRDetail", label: "Detail", min: 0, max: 100, step: 1, preview: 4 },
-  { key: "colorNRSmoothness", label: "Smoothness", min: 0, max: 100, step: 1, preview: 4 },
+  { key: "colorNRDetail", label: "Detail", name: "Colour Detail", min: 0, max: 100, step: 1, preview: 4 },
+  { key: "colorNRSmoothness", label: "Smoothness", name: "Colour Smoothness", min: 0, max: 100, step: 1, preview: 4 },
 ];
 
 export const DETAIL_KEYS: (keyof DevelopParams)[] = [...SHARPENING, ...LUMINANCE_NR, ...COLOR_NR].map((s) => s.key);
 
-function SliderGroup({ title, sliders }: { title: string; sliders: SliderDef[] }) {
+// Core's Slider prints its value as given and snaps only what it writes, so a
+// stored value off the step (a preset, an import, float drift) is snapped for
+// display the way the Slider snaps. Not clamped: core flags out-of-range values.
+function snapTo(v: number, step: number, min: number): number {
+  const decimals = (String(step).split(".")[1] ?? "").length;
+  return Number((Math.round((v - min) / step) * step + min).toFixed(decimals));
+}
+
+// `group` is core's catalog group, which names each slider's history step and
+// accessible name; `titled` draws it as a section heading.
+function SliderGroup({ group, titled, sliders }: { group: string; titled: boolean; sliders: SliderDef[] }) {
   const { Slider } = api.components;
+  const { Section, Stack } = api.ui;
   const useDevelopStore = api.stores.useDevelopStore;
   const params = useDevelopStore((s) => s.params);
   const setParam = useDevelopStore((s) => s.setParam);
   const commitEdit = useDevelopStore((s) => s.commitEdit);
   const setSharpenViz = useDevelopStore((s) => s.setSharpenViz);
 
-  return (
-    <div>
-      {title && <div className={cls.heading}>{title}</div>}
-      <div className={cls.sliders}>
-        {sliders.map((s) => (
-          <Slider
-            key={s.key}
-            label={s.label}
-            value={params[s.key]}
-            min={s.min}
-            max={s.max}
-            step={s.step}
-            defaultValue={DEFAULTS[s.key]}
-            onChange={(v) => setParam(s.key, v)}
-            onCommit={() => void commitEdit(title ? `${title} ${s.label}` : s.label)}
-            onModifierPreview={(active) => setSharpenViz(active ? s.preview : 0)}
-          />
-        ))}
-      </div>
-    </div>
+  const rows = (
+    <Stack gap={2}>
+      {sliders.map((s) => {
+        const name = `${group} ${s.name ?? s.label}`;
+        // Core's Slider names its range and value fields after the label (its
+        // ariaLabel applies only to an empty label), so the three "Detail"
+        // rows would share one accessible name; the group carries the full one.
+        return (
+          <div key={s.key} role="group" aria-label={name} title={name}>
+            <Slider
+              label={s.label}
+              value={snapTo(params[s.key], s.step, s.min)}
+              min={s.min}
+              max={s.max}
+              step={s.step}
+              defaultValue={DEFAULTS[s.key]}
+              onChange={(v) => setParam(s.key, v)}
+              onCommit={() => void commitEdit(name)}
+              onModifierPreview={(active) => setSharpenViz(active ? s.preview : 0)}
+            />
+          </div>
+        );
+      })}
+    </Stack>
   );
+  return titled ? <Section title={group}>{rows}</Section> : rows;
 }
 
 export function DetailPanel() {
   const { Panel, Slot } = api.components;
+  const { Stack } = api.ui;
   return (
     <Panel title="Detail">
-      <div className={cls.groups}>
-        <SliderGroup title="Sharpening" sliders={SHARPENING} />
+      <Stack gap={4}>
+        <SliderGroup group="Sharpening" titled sliders={SHARPENING} />
         <Slot
           name="develop-detail"
           fallback={
             <>
-              <SliderGroup title="Noise Reduction" sliders={LUMINANCE_NR} />
-              <SliderGroup title="" sliders={COLOR_NR} />
+              <SliderGroup group="Noise Reduction" titled sliders={LUMINANCE_NR} />
+              <SliderGroup group="Noise Reduction" titled={false} sliders={COLOR_NR} />
             </>
           }
         />
-      </div>
+      </Stack>
     </Panel>
   );
 }
@@ -125,14 +144,15 @@ const MASK_SLIDERS: { key: keyof MaskDetail; label: string }[] = [
 
 function DetailMaskPanel() {
   const { Slider } = api.components;
+  const { Stack } = api.ui;
   const scope = api.develop.useMaskScope();
   return (
-    <div className={cls.sliders}>
+    <Stack gap={2}>
       {MASK_SLIDERS.map((s) => (
         <Slider
           key={s.key}
           label={s.label}
-          value={scope.adj[s.key]}
+          value={snapTo(scope.adj[s.key], 1, -100)}
           min={-100}
           max={100}
           step={1}
@@ -141,7 +161,7 @@ function DetailMaskPanel() {
           onCommit={() => scope.commit(`Mask ${s.label}`)}
         />
       ))}
-    </div>
+    </Stack>
   );
 }
 

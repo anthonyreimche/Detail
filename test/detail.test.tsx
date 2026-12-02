@@ -7,7 +7,7 @@
 import { createHash } from "node:crypto";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { LINE, PANEL_ID, STYLESHEET_ID, activate } from "../src/index";
+import { LINE, PANEL_ID, activate } from "../src/index";
 import { React, initRuntime } from "../src/rt";
 import type { DevelopParams, Line, ProcessingStageContribution } from "../src/safelight";
 import { STAGE_ID, sharpenStage } from "../src/stages";
@@ -93,14 +93,13 @@ describe("activate", () => {
     expect(DETAIL_KEYS).toHaveLength(12);
   });
 
-  it("registers the stage of its line and its stylesheet", () => {
+  it("registers the stage of its line, and no stylesheet: the kit lays the panel out", () => {
     const rig = fakeApi();
     activate(rig.api);
     expect(LINE).toBe(Number(manifest.version.split(".")[0]));
     expect(LINE).toBe(3);
     expect(rig.stages.map(text)).toEqual([text(sharpenStage(LINE))]);
-    expect(rig.stylesheets.map((s) => s.id)).toEqual([STYLESHEET_ID]);
-    expect(rig.stylesheets[0].css).toContain("var(--color-text-muted)");
+    expect(rig.stylesheets).toEqual([]);
   });
 });
 
@@ -152,8 +151,52 @@ describe("the Detail panel", () => {
       { setParam: "luminanceNR", value: 20 },
       { commitEdit: "Noise Reduction Luminance" },
       { setParam: "colorNR", value: 40 },
-      { commitEdit: "Colour" },
+      { commitEdit: "Noise Reduction Colour" },
     ]);
+  });
+
+  it("names every history step after its group with core's catalog name, so the luminance and colour sub-sliders read apart", () => {
+    const { rig, view } = panel();
+    const sliders = rig.sliders(view.container);
+    act(() => sliders.forEach((s) => s.onCommit?.()));
+    expect(rig.calls).toEqual(
+      [
+        "Sharpening Amount",
+        "Sharpening Radius",
+        "Sharpening Detail",
+        "Sharpening Masking",
+        "Noise Reduction Luminance",
+        "Noise Reduction Luminance Detail",
+        "Noise Reduction Luminance Contrast",
+        "Noise Reduction Luminance Shadows",
+        "Noise Reduction Luminance Highlights",
+        "Noise Reduction Colour",
+        "Noise Reduction Colour Detail",
+        "Noise Reduction Colour Smoothness",
+      ].map((commitEdit) => ({ commitEdit })),
+    );
+  });
+
+  it("gives each slider its full name as an accessible group and tooltip, so the three Detail rows differ", () => {
+    const { view } = panel();
+    const groups = [...view.container.querySelectorAll('[role="group"]')].filter((g) => g.querySelector("[data-slider]"));
+    const names = groups.map((g) => g.getAttribute("aria-label"));
+    expect(names).toEqual([
+      "Sharpening Amount",
+      "Sharpening Radius",
+      "Sharpening Detail",
+      "Sharpening Masking",
+      "Noise Reduction Luminance",
+      "Noise Reduction Luminance Detail",
+      "Noise Reduction Luminance Contrast",
+      "Noise Reduction Luminance Shadows",
+      "Noise Reduction Luminance Highlights",
+      "Noise Reduction Colour",
+      "Noise Reduction Colour Detail",
+      "Noise Reduction Colour Smoothness",
+    ]);
+    expect(groups.map((g) => g.getAttribute("title"))).toEqual(names);
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it("turns each slider's canvas preview on with Alt/Ctrl, and off again", () => {
@@ -184,6 +227,30 @@ describe("the Detail panel", () => {
     expect(sliders[0].value).toBe(90);
     expect(sliders[9].value).toBe(0);
   });
+
+  it("shows a stored value on its slider's step, and leaves the stored value alone", () => {
+    const { rig, view } = panel({
+      params: { sharpening: 25.4, sharpenRadius: 1.2000000000000002, luminanceNR: 7.5, colorNRSmoothness: 180.6 },
+    });
+    const sliders = rig.sliders(view.container);
+    expect(sliders[0].value).toBe(25);
+    expect(sliders[1].value).toBe(1.2);
+    expect(sliders[4].value).toBe(8);
+    expect(sliders[11].value).toBe(181);
+    expect(rig.develop.getState().params.sharpenRadius).toBe(1.2000000000000002);
+  });
+
+  it("titles Sharpening and Noise Reduction as kit sections, and leaves the colour sliders untitled", () => {
+    const { rig, view } = panel();
+    const labels = (title: string) => {
+      const section = view.container.querySelector(`[data-section="${title}"]`);
+      if (!section) throw new Error(`no ${title} section`);
+      return rig.sliders(section).map((s) => s.label);
+    };
+    expect(labels("Sharpening")).toEqual(["Amount", "Radius", "Detail", "Masking"]);
+    expect(labels("Noise Reduction")).toEqual(["Luminance", "Detail", "Contrast", "Shadows", "Highlights"]);
+    expect(view.container.querySelectorAll("[data-section]")).toHaveLength(2);
+  });
 });
 
 describe("the mask instance", () => {
@@ -201,5 +268,14 @@ describe("the mask instance", () => {
     });
     expect(rig.mask.adj.sharpness).toBe(-40);
     expect(rig.mask.commits).toEqual(["Mask Sharpness"]);
+  });
+
+  it("shows a fractional mask adjustment as a whole number, and leaves it stored as it is", () => {
+    const rig = fakeApi({ maskAdj: { texture: 12.6, clarity: -0.4, dehaze: -33.5 } });
+    initRuntime(rig.api);
+    const Mask = DETAIL_MASK_PANEL.component;
+    const view = render(<Mask />);
+    expect(rig.sliders(view.container).map((s) => s.value)).toEqual([13, 0, -33, 0]);
+    expect(rig.mask.adj.texture).toBe(12.6);
   });
 });

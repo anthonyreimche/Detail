@@ -6,11 +6,12 @@
 // The slice of Safelight's extension API this extension touches, mirrored from
 // the app's src/extensions/types.ts, src/extensions/Slot.tsx,
 // src/catalog/types.ts, src/state/develop-store.ts,
-// src/modules/develop/mask-scope.tsx and src/ui/components/{Panel,Slider}.tsx.
+// src/modules/develop/mask-scope.tsx, src/extensions/ui-kit.tsx and
+// src/ui/components/{Panel,Slider}.tsx.
 // Extensions are standalone bundles, so the host's source is not on the type
 // path; React types come from @types/react (dev only).
 
-import type { ComponentType, ReactNode } from "react";
+import type { CSSProperties, ComponentType, ReactNode } from "react";
 
 /** A release line: the process version its stage text was written for, and
  *  the extension's major version. */
@@ -128,6 +129,22 @@ export interface UiTokens {
   readonly textMuted: string;
 }
 
+/** The kit's titled group: its title over its children, 8 px apart. */
+export interface SectionProps {
+  title: ReactNode;
+  /** A control at the right of the header. */
+  right?: ReactNode;
+  children: ReactNode;
+}
+
+/** The kit's column of children. */
+export interface StackProps {
+  children: ReactNode;
+  /** Gap in pixels (8 by default). */
+  gap?: number;
+  style?: CSSProperties;
+}
+
 export interface PanelProps {
   title: string;
   defaultOpen?: boolean;
@@ -194,7 +211,11 @@ export interface SafelightAPI {
     /** The mask a PanelContribution.mask component belongs to. */
     useMaskScope(): MaskScope;
   };
-  ui: { tokens: UiTokens };
+  ui: {
+    Section: ComponentType<SectionProps>;
+    Stack: ComponentType<StackProps>;
+    tokens: UiTokens;
+  };
 }
 
 export interface ExtensionModule {

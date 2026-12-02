@@ -11,17 +11,14 @@ import { DETAIL_KEYS, DETAIL_MASK_PANEL, DetailPanel } from "./DetailPanel";
 import { initRuntime } from "./rt";
 import type { Line, SafelightAPI } from "./safelight";
 import { sharpenStage } from "./stages";
-import { detailCss } from "./styles";
 
 export const PANEL_ID = "core.detail";
-export const STYLESHEET_ID = "safelight.detail.styles";
 
 /** The release line: this release's major version (vite.config.ts). */
 export const LINE = __SAFELIGHT_LINE__ as Line;
 
 export function activate(host: SafelightAPI): void {
   initRuntime(host);
-  host.registerStylesheet({ id: STYLESHEET_ID, css: detailCss(host.ui.tokens) });
   host.registerProcessingStage(sharpenStage(LINE));
   host.registerPanel({
     id: PANEL_ID,

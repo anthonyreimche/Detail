@@ -1,9 +1,10 @@
 // A stand-in Safelight API over real React and zustand. The develop store holds
 // Detail's twelve params and the canvas preview mode, the way core's does, and
 // records every write. Core's Panel draws its children; core's Slot draws
-// what a test puts in develop-detail, or its fallback; core's Slider is a stub
-// that keeps the props it was last rendered with, so a test can drive it the
-// way the real one would.
+// what a test puts in develop-detail, or its fallback; the kit's Section draws
+// its title over its children, marked with that title, and Stack its children;
+// core's Slider is a stub that keeps the props it was last rendered with, so a
+// test can drive it the way the real one would.
 
 import * as React from "react";
 import { create } from "zustand";
@@ -17,8 +18,10 @@ import type {
   PanelProps,
   ProcessingStageContribution,
   SafelightAPI,
+  SectionProps,
   SliderProps,
   SlotProps,
+  StackProps,
   StoreApi,
   StylesheetContribution,
   UiTokens,
@@ -48,14 +51,20 @@ export interface Rig {
   mask: { adj: MaskDetail; commits: string[] };
 }
 
-export function fakeApi({ params = {} as Partial<DevelopParams> } = {}): Rig {
+export function fakeApi({
+  params = {} as Partial<DevelopParams>,
+  maskAdj = {} as Partial<MaskDetail>,
+} = {}): Rig {
   const calls: DevelopCall[] = [];
   const previews: DetailPreview[] = [];
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const stylesheets: StylesheetContribution[] = [];
   const slot = create<{ component: React.ComponentType | null }>(() => ({ component: null }));
-  const mask: Rig["mask"] = { adj: { texture: 0, clarity: 0, dehaze: 0, sharpness: 0 }, commits: [] };
+  const mask: Rig["mask"] = {
+    adj: { texture: 0, clarity: 0, dehaze: 0, sharpness: 0, ...maskAdj },
+    commits: [],
+  };
   const maskStore = create<{ adj: MaskDetail }>(() => ({ adj: mask.adj }));
   const sliderProps = new Map<number, SliderProps>();
   let nextSlider = 0;
@@ -86,6 +95,14 @@ export function fakeApi({ params = {} as Partial<DevelopParams> } = {}): Rig {
     return React.createElement("div", { "data-slider": id }, `${props.label} ${props.value}`);
   }
 
+  function Section({ title, children }: SectionProps) {
+    return React.createElement("div", { "data-section": title }, React.createElement("span", null, title), children);
+  }
+
+  function Stack({ children }: StackProps) {
+    return React.createElement("div", null, children);
+  }
+
   function Slot({ fallback = null }: SlotProps) {
     const Filled = slot((s) => s.component);
     return Filled ? React.createElement(Filled) : React.createElement(React.Fragment, null, fallback);
@@ -113,7 +130,7 @@ export function fakeApi({ params = {} as Partial<DevelopParams> } = {}): Rig {
         };
       },
     },
-    ui: { tokens: TOKENS },
+    ui: { Section, Stack, tokens: TOKENS },
   };
 
   return {
