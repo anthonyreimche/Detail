@@ -49,12 +49,25 @@ export interface Rig {
   /** The latest props of each slider drawn in `root`, in document order. */
   sliders(root: ParentNode): SliderProps[];
   mask: { adj: MaskDetail; commits: string[] };
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 export function fakeApi({
   params = {} as Partial<DevelopParams>,
   maskAdj = {} as Partial<MaskDetail>,
+  language = "en",
+  messages = {} as Record<string, string>,
 } = {}): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const calls: DevelopCall[] = [];
   const previews: DetailPreview[] = [];
   const panels: PanelContribution[] = [];
@@ -115,6 +128,13 @@ export function fakeApi({
     registerPanel: (c) => void panels.push(c),
     registerProcessingStage: (c) => void stages.push(c),
     registerStylesheet: (c) => void stylesheets.push(c),
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     components: { Panel, Slider, Slot },
     stores: { useDevelopStore: develop },
     develop: {
@@ -149,5 +169,6 @@ export function fakeApi({
         return props;
       }),
     mask,
+    asked,
   };
 }

@@ -133,15 +133,15 @@ function c(e, t, n) {
 	return Number((Math.round((e - n) / t) * t + n).toFixed(r));
 }
 function l({ group: n, titled: i, sliders: a }) {
-	let { Slider: o } = t.components, { Section: s, Stack: l } = t.ui, u = t.stores.useDevelopStore, d = u((e) => e.params), f = u((e) => e.setParam), p = u((e) => e.commitEdit), m = u((e) => e.setSharpenViz), h = /* @__PURE__ */ e.createElement(l, { gap: 2 }, a.map((t) => {
+	let { Slider: o } = t.components, { Section: s, Stack: l } = t.ui, u = t.stores.useDevelopStore, d = u((e) => e.params), f = u((e) => e.setParam), p = u((e) => e.commitEdit), m = u((e) => e.setSharpenViz), h = t.i18n.useT(), g = /* @__PURE__ */ e.createElement(l, { gap: 2 }, a.map((t) => {
 		let i = `${n} ${t.name ?? t.label}`;
 		return /* @__PURE__ */ e.createElement("div", {
 			key: t.key,
 			role: "group",
-			"aria-label": i,
-			title: i
+			"aria-label": h(i),
+			title: h(i)
 		}, /* @__PURE__ */ e.createElement(o, {
-			label: t.label,
+			label: h(t.label),
 			value: c(d[t.key], t.step, t.min),
 			min: t.min,
 			max: t.max,
@@ -152,11 +152,14 @@ function l({ group: n, titled: i, sliders: a }) {
 			onModifierPreview: (e) => m(e ? t.preview : 0)
 		}));
 	}));
-	return i ? /* @__PURE__ */ e.createElement(s, { title: n }, h) : h;
+	return i ? /* @__PURE__ */ e.createElement(s, { title: h(n) }, g) : g;
 }
 function u() {
-	let { Panel: n, Slot: r } = t.components, { Stack: s } = t.ui;
-	return /* @__PURE__ */ e.createElement(n, { title: "Detail" }, /* @__PURE__ */ e.createElement(s, { gap: 4 }, /* @__PURE__ */ e.createElement(l, {
+	let { Panel: n, Slot: r } = t.components, { Stack: s } = t.ui, c = t.i18n.useT();
+	return /* @__PURE__ */ e.createElement(n, {
+		id: "Detail",
+		title: c("Detail")
+	}, /* @__PURE__ */ e.createElement(s, { gap: 4 }, /* @__PURE__ */ e.createElement(l, {
 		group: "Sharpening",
 		titled: !0,
 		sliders: i
@@ -192,10 +195,10 @@ var d = [
 	}
 ];
 function f() {
-	let { Slider: n } = t.components, { Stack: r } = t.ui, i = t.develop.useMaskScope();
+	let { Slider: n } = t.components, { Stack: r } = t.ui, i = t.develop.useMaskScope(), a = t.i18n.useT();
 	return /* @__PURE__ */ e.createElement(r, { gap: 2 }, d.map((t) => /* @__PURE__ */ e.createElement(n, {
 		key: t.key,
-		label: t.label,
+		label: a(t.label),
 		value: c(i.adj[t.key], 1, -100),
 		min: -100,
 		max: 100,

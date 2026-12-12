@@ -83,6 +83,7 @@ function SliderGroup({ group, titled, sliders }: { group: string; titled: boolea
   const setParam = useDevelopStore((s) => s.setParam);
   const commitEdit = useDevelopStore((s) => s.commitEdit);
   const setSharpenViz = useDevelopStore((s) => s.setSharpenViz);
+  const t = api.i18n.useT();
 
   const rows = (
     <Stack gap={2}>
@@ -90,11 +91,13 @@ function SliderGroup({ group, titled, sliders }: { group: string; titled: boolea
         const name = `${group} ${s.name ?? s.label}`;
         // Core's Slider names its range and value fields after the label (its
         // ariaLabel applies only to an empty label), so the three "Detail"
-        // rows would share one accessible name; the group carries the full one.
+        // rows would share one accessible name; the group carries the full one,
+        // translated whole. Undo's step name stays English: it is saved with
+        // the edit.
         return (
-          <div key={s.key} role="group" aria-label={name} title={name}>
+          <div key={s.key} role="group" aria-label={t(name)} title={t(name)}>
             <Slider
-              label={s.label}
+              label={t(s.label)}
               value={snapTo(params[s.key], s.step, s.min)}
               min={s.min}
               max={s.max}
@@ -109,14 +112,15 @@ function SliderGroup({ group, titled, sliders }: { group: string; titled: boolea
       })}
     </Stack>
   );
-  return titled ? <Section title={group}>{rows}</Section> : rows;
+  return titled ? <Section title={t(group)}>{rows}</Section> : rows;
 }
 
 export function DetailPanel() {
   const { Panel, Slot } = api.components;
   const { Stack } = api.ui;
+  const t = api.i18n.useT();
   return (
-    <Panel title="Detail">
+    <Panel id="Detail" title={t("Detail")}>
       <Stack gap={4}>
         <SliderGroup group="Sharpening" titled sliders={SHARPENING} />
         <Slot
@@ -146,12 +150,13 @@ function DetailMaskPanel() {
   const { Slider } = api.components;
   const { Stack } = api.ui;
   const scope = api.develop.useMaskScope();
+  const t = api.i18n.useT();
   return (
     <Stack gap={2}>
       {MASK_SLIDERS.map((s) => (
         <Slider
           key={s.key}
-          label={s.label}
+          label={t(s.label)}
           value={snapTo(scope.adj[s.key], 1, -100)}
           min={-100}
           max={100}

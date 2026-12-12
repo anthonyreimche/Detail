@@ -23,6 +23,10 @@ photos keep their settings. Noise reduction is Safelight's own and keeps
 rendering while this extension is off or uninstalled; sharpening doesn't, and
 Develop says so for photos that sharpen.
 
+## Languages
+
+From 3.1.0, on Safelight 3.2.11 or newer, the panel and the mask's sliders follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit.
+
 ## Release lines
 
 A release's major version is its line, the process version its stage text was
